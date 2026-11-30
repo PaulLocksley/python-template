@@ -28,12 +28,18 @@ typecheck:
 arch:
     uv run lint-imports
     uv run python scripts/check_test_mirror.py
+{% if is_django %}
+# Pins DJANGO_SETTINGS_MODULE: an exported one would beat pyproject.toml's.
+{%- endif %}
 {%- raw %}
-
 # Run the tests (extra arguments go to pytest, e.g. `just test -n auto tests/unit`)
 test *args:
-    uv run pytest {{ args }}
 {%- endraw %}
+{%- if is_django %}
+    DJANGO_SETTINGS_MODULE={{ '{{ package }}' }}.settings.test uv run pytest {{ '{{ args }}' }}
+{%- else %}
+    uv run pytest {{ '{{ args }}' }}
+{%- endif %}
 
 # Audit locked dependencies for known vulnerabilities
 audit:

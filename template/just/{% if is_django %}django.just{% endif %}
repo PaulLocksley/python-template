@@ -1,10 +1,15 @@
 # Django: system checks, local Postgres, manage.py, dev servers and the task worker.
 # `package` and `check_secret` are defined in the root justfile.
 
+# Recipes set DJANGO_SETTINGS_MODULE themselves, so one exported in your shell
+# (say, for another project) never leaks in. Override for a single run with
+# `just settings=<module> manage ...`.
+settings := package + ".settings.dev"
+
 # Django system checks against production settings (needs a frontend build), and missing migrations
 django-check:
     SECRET_KEY={{ check_secret }} DJANGO_SETTINGS_MODULE={{ package }}.settings.prod uv run python manage.py check --deploy --fail-level WARNING
-    uv run python manage.py makemigrations --check --dry-run
+    DJANGO_SETTINGS_MODULE={{ settings }} uv run python manage.py makemigrations --check --dry-run
 
 # Start Postgres on a free local port and point DATABASE_URL (in .env) at it
 up:
@@ -26,7 +31,7 @@ down:
 
 # Run any manage.py command, e.g. `just manage createsuperuser`
 manage *args:
-    uv run python manage.py {{ args }}
+    DJANGO_SETTINGS_MODULE={{ settings }} uv run python manage.py {{ args }}
 
 # Apply migrations
 migrate: (manage "migrate")
@@ -39,6 +44,7 @@ dev:
     #!/usr/bin/env bash
     set -euo pipefail
     trap 'kill 0' EXIT
+    export DJANGO_SETTINGS_MODULE={{ settings }}
     pnpm exec vite &
     uv run python manage.py runserver
 
