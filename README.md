@@ -68,7 +68,8 @@ uvx copier update
   `{% if is_bootstrap %}templates{% endif %}/`: change both. pnpm and
   Biome for JavaScript tooling. htmx is vendored under
   `static/vendor/` and updated with `just vendor-htmx <version>`.
-- `just up` starts Postgres with Podman; the app runs on the host with `just dev`.
+- `just up` starts Postgres with Podman on a free local port and writes
+  `DATABASE_URL` to `.env`; the app runs on the host with `just dev`.
 - `just django-check` runs `check --deploy` against production settings and
   fails on missing migrations.
 

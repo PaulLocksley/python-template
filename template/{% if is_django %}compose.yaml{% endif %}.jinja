@@ -8,7 +8,9 @@ services:
       POSTGRES_PASSWORD: {{ package_name }}
       POSTGRES_DB: {{ package_name }}
     ports:
-      - "127.0.0.1:5432:5432"
+      # No fixed host port, so projects never clash (rootless Podman cannot bind
+      # below 1024 either). `just up` writes the port it got to .env.
+      - "127.0.0.1::5432"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:

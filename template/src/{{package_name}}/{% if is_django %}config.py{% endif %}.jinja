@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     secret_key: SecretStr = SecretStr(INSECURE_SECRET_KEY)
-    # The default matches the Postgres service in compose.yaml.
+    # `just up` writes the real URL to .env: Podman picks a free host port.
     database_url: str = "postgres://{{ package_name }}:{{ package_name }}@localhost:5432/{{ package_name }}"
     # Lists are given as JSON, e.g. ALLOWED_HOSTS='["example.org"]'
     allowed_hosts: list[str] = ["localhost", "127.0.0.1"]

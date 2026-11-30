@@ -16,7 +16,7 @@
 ```sh
 uv run just setup     # dependencies and git hooks
 {%- if is_django %}
-uv run just up        # start Postgres
+uv run just up        # start Postgres (writes DATABASE_URL to .env)
 uv run just migrate
 uv run just dev       # Django on :8000, Vite on :5173
 {%- elif is_cli %}

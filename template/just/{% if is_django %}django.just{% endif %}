@@ -6,9 +6,19 @@ django-check:
     SECRET_KEY={{ check_secret }} DJANGO_SETTINGS_MODULE={{ package }}.settings.prod uv run python manage.py check --deploy --fail-level WARNING
     uv run python manage.py makemigrations --check --dry-run
 
-# Start Postgres
+# Start Postgres on a free local port and point DATABASE_URL (in .env) at it
 up:
+    #!/usr/bin/env bash
+    set -euo pipefail
     podman compose up --detach --wait
+    # podman-compose prints the port, docker-compose prints host:port.
+    port=$(podman compose port postgres 5432 2>/dev/null | tail -n 1)
+    port=${port##*:}
+    touch .env
+    { grep -v '^DATABASE_URL=' .env || true; } > .env.tmp
+    echo "DATABASE_URL=postgres://{{ package }}:{{ package }}@127.0.0.1:${port}/{{ package }}" >> .env.tmp
+    mv .env.tmp .env
+    echo "Postgres is on 127.0.0.1:${port}; DATABASE_URL updated in .env"
 
 # Stop Postgres
 down:
