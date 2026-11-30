@@ -32,6 +32,12 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+{%- endraw %}
+{%- if is_django %}
+      # psycopg's C implementation is compiled against libpq.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libpq-dev
+{%- endif %}
+{%- raw %}
       - run: uv sync --locked
       - run: uv run just ${{ matrix.recipe }}
 
@@ -63,6 +69,12 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+{%- endraw %}
+{%- if is_django %}
+      # psycopg's C implementation is compiled against libpq.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libpq-dev
+{%- endif %}
+{%- raw %}
       - run: uv sync --locked
       - run: uv run just test -n auto --junitxml=report.xml --cov-report=xml
       - uses: actions/upload-artifact@v4
@@ -129,14 +141,17 @@ jobs:
         with:
           name: frontend-dist
           path: frontend/dist
+      # psycopg's C implementation is compiled against libpq.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libpq-dev
       - run: uv sync --locked
       - run: uv run just django-check
 {%- endif %}
 {%- if not is_library %}
 
-  # Builds on every run so a broken Dockerfile is caught in review, but only
+  # Builds on every run so a broken Containerfile is caught in review, but only
   # pushes to the GitHub container registry from the default branch (as :latest
-  # and :<sha>) and from tags (as :<tag>).
+  # and :<sha>) and from tags (as :<tag>). Built with Podman, preinstalled on
+  # GitHub's Ubuntu runners.
   image:
     needs: [check, test{% if is_django %}, frontend, django-check{% endif %}]
     runs-on: ubuntu-latest
@@ -154,7 +169,7 @@ jobs:
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
           echo "SHORT_SHA=$SHORT_SHA" >> "$GITHUB_ENV"
 {%- endraw %}
-          docker build --pull{% if is_cli %} --build-arg "VERSION={{ "${{ github.ref_type == 'tag' && github.ref_name || '0.0.0' }}" }}"{% endif %} --tag "$IMAGE:$SHORT_SHA" .
+          podman build --pull{% if is_cli %} --build-arg "VERSION={{ "${{ github.ref_type == 'tag' && github.ref_name || '0.0.0' }}" }}"{% endif %} --tag "$IMAGE:$SHORT_SHA" .
 {%- raw %}
       - name: Push
         if: github.event_name == 'push'
@@ -162,14 +177,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          echo "$GITHUB_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            docker tag "$IMAGE:$SHORT_SHA" "$IMAGE:$GITHUB_REF_NAME"
-            docker push "$IMAGE:$GITHUB_REF_NAME"
+            podman tag "$IMAGE:$SHORT_SHA" "$IMAGE:$GITHUB_REF_NAME"
+            podman push "$IMAGE:$GITHUB_REF_NAME"
           elif [ "$GITHUB_REF_NAME" = "$DEFAULT_BRANCH" ]; then
-            docker tag "$IMAGE:$SHORT_SHA" "$IMAGE:latest"
-            docker push "$IMAGE:$SHORT_SHA"
-            docker push "$IMAGE:latest"
+            podman tag "$IMAGE:$SHORT_SHA" "$IMAGE:latest"
+            podman push "$IMAGE:$SHORT_SHA"
+            podman push "$IMAGE:latest"
           fi
 {%- endraw %}
 {%- endif %}

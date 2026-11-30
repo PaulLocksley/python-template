@@ -1,0 +1,43 @@
+# Django: system checks, local Postgres, manage.py, dev servers and the task worker.
+# `package` and `check_secret` are defined in the root justfile.
+
+# Django system checks against production settings (needs a frontend build), and missing migrations
+django-check:
+    SECRET_KEY={{ check_secret }} DJANGO_SETTINGS_MODULE={{ package }}.settings.prod uv run python manage.py check --deploy --fail-level WARNING
+    uv run python manage.py makemigrations --check --dry-run
+
+# Start Postgres
+up:
+    podman compose up --detach --wait
+
+# Stop Postgres
+down:
+    podman compose down
+
+# Run any manage.py command, e.g. `just manage createsuperuser`
+manage *args:
+    uv run python manage.py {{ args }}
+
+# Apply migrations
+migrate: (manage "migrate")
+
+# Create migrations
+makemigrations *args: (manage "makemigrations" args)
+
+# Run Django and Vite together (Ctrl-C stops both)
+dev:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    trap 'kill 0' EXIT
+    pnpm exec vite &
+    uv run python manage.py runserver
+
+# Run the background task worker
+worker: (manage "db_worker")
+
+# Replace the vendored htmx with the given version, e.g. `just vendor-htmx 2.0.11`
+vendor-htmx version:
+    curl --fail --silent --show-error --location \
+        "https://cdn.jsdelivr.net/npm/htmx.org@{{ version }}/dist/htmx.min.js" \
+        --output "src/{{ package }}/static/vendor/htmx.min.js"
+    echo "{{ version }}" > "src/{{ package }}/static/vendor/htmx.version"

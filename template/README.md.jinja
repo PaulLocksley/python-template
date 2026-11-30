@@ -7,7 +7,8 @@
 - [uv](https://docs.astral.sh/uv/) (installs Python 3.14 and everything else)
 {%- if is_django %}
 - Node 24+ with [pnpm](https://pnpm.io/) (`corepack enable`)
-- Docker, for the local Postgres
+- A C compiler and the libpq headers (`libpq-dev` / `libpq-devel`), to build psycopg
+- [Podman](https://podman.io/) with `podman compose`, for the local Postgres
 {%- endif %}
 
 ## Getting started
@@ -68,10 +69,10 @@ Environment variables are declared and validated in
 Push a tag such as `v1.2.3`. The version is derived from the tag; CI
 {%- if is_gitlab %}
 {%- if is_library %} publishes the package to the GitLab package registry and
-{%- else %} pushes the Docker image to the GitLab container registry and
+{%- else %} pushes the container image to the GitLab container registry and
 {%- endif %} creates a GitLab release with notes generated from the commit history.
 {%- else %}
-{%- if not is_library %} pushes the Docker image to the GitHub container registry (ghcr.io) and
+{%- if not is_library %} pushes the container image to the GitHub container registry (ghcr.io) and
 {%- endif %} creates a GitHub release with notes generated from the commit history
 {%- if is_library %}, with the wheel and sdist attached.
 

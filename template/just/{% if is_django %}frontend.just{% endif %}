@@ -1,0 +1,7 @@
+# Frontend: TypeScript and Tailwind built by Vite.
+
+# Lint, type check and build the frontend
+frontend-check:
+    pnpm exec biome ci
+    pnpm exec tsc --noEmit
+    pnpm exec vite build

@@ -1,0 +1,41 @@
+# Python formatting, linting, type checking, architecture checks, tests and audit.
+
+# Format and auto-fix everything that can be fixed
+fmt:
+    uv run ruff check --fix
+    uv run ruff format
+    uv run pyproject-fmt pyproject.toml
+{%- if is_django %}
+    uv run djlint src --reformat --quiet
+    pnpm exec biome check --write
+{%- endif %}
+
+# Lint without changing files
+lint:
+    uv run ruff check
+    uv run ruff format --check
+    uv run pyproject-fmt --check pyproject.toml
+{%- if is_django %}
+    uv run djlint src --check --quiet
+    uv run djlint src --lint --quiet
+{%- endif %}
+
+# Type check with ty
+typecheck:
+    uv run ty check
+
+# Architecture checks: import layering and test layout
+arch:
+    uv run lint-imports
+    uv run python scripts/check_test_mirror.py
+{%- raw %}
+
+# Run the tests (extra arguments go to pytest, e.g. `just test -n auto tests/unit`)
+test *args:
+    uv run pytest {{ args }}
+{%- endraw %}
+
+# Audit locked dependencies for known vulnerabilities
+audit:
+    uv export --frozen --no-emit-project --quiet --output-file .audit-requirements.txt
+    uv run pip-audit --require-hashes --disable-pip --requirement .audit-requirements.txt

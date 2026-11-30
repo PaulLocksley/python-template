@@ -1,8 +1,9 @@
-# syntax=docker/dockerfile:1
+# Built with Podman (`podman build .`). Base images are fully qualified so
+# Podman never has to resolve a short name.
 {%- if is_django %}
 
 # --- Frontend assets -------------------------------------------------------
-FROM node:24-slim AS frontend
+FROM docker.io/library/node:24-slim AS frontend
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml ./
@@ -23,6 +24,10 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 {%- if is_django %}
+# psycopg's C implementation is compiled against libpq.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends gcc libc6-dev libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-install-project
@@ -39,10 +44,15 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 {%- endif %}
 
 # --- Runtime ---------------------------------------------------------------
-FROM python:3.14-slim-bookworm AS runtime
+FROM docker.io/library/python:3.14-slim-bookworm AS runtime
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH="/app/.venv/bin:$PATH"
+{%- if is_django %}
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+{%- endif %}
 RUN groupadd --system --gid 1000 app \
     && useradd --system --uid 1000 --gid app --no-create-home app
 WORKDIR /app

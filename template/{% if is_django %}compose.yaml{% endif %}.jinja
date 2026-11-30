@@ -1,8 +1,8 @@
 # Backing services for local development. The app itself runs on the host
-# (`just dev`) for fast reloads and easy debugging.
+# (`just dev`) for fast reloads and easy debugging. Run with `podman compose`.
 services:
   postgres:
-    image: postgres:18
+    image: docker.io/library/postgres:18
     environment:
       POSTGRES_USER: {{ package_name }}
       POSTGRES_PASSWORD: {{ package_name }}

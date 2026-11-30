@@ -7,8 +7,8 @@ One template, three variants, the same architecture and tooling in each.
 
 | Variant | What you get on top of the shared base |
 | --- | --- |
-| `django` | Django 6 + Postgres, split settings, custom user, htmx (vendored) with template partials, TypeScript + Tailwind or Bootstrap (the `css_framework` question) built by Vite, background tasks, production hardening, Dockerfile, compose |
-| `cli` | Typer command line, typed configuration, Dockerfile |
+| `django` | Django 6 + Postgres, split settings, custom user, htmx (vendored) with template partials, TypeScript + Tailwind or Bootstrap (the `css_framework` question) built by Vite, background tasks, production hardening, Containerfile, compose |
+| `cli` | Typer command line, typed configuration, Containerfile |
 | `library` | Typed package, published to the GitLab package registry (GitLab) or attached to GitHub releases with optional PyPI trusted publishing (GitHub) |
 
 ## Use it
@@ -30,6 +30,8 @@ uvx copier update
 
 - **uv** for dependencies (`uv.lock` committed) and **just** for tasks. `just`
   is a dev dependency, so `uv run just ...` works with nothing else installed.
+  Recipes are split by topic under `just/` and imported by the root `justfile`,
+  so they are still run as `just <name>`.
 - **Layered architecture enforced by Import Linter**:
   `interface > usecases > domain | vendors > data > utils`, the
   layering. Only `usecases` may call `vendors`, each layer is organised by
@@ -40,15 +42,17 @@ uvx copier update
   (`scripts/check_test_mirror.py`). 80% branch coverage floor, warnings are errors.
 - **ruff** (lint + format, the rule set tidied up, line length 99),
   **ty** for type checking, **pyproject-fmt**, **pip-audit**.
-- **pre-commit**: fast checks on commit; type check, architecture and unit
-  tests on push. Hooks run tools from the project environment, so versions are
-  pinned by the lock files and match CI.
+- **pre-commit**: fast checks on commit; type check and architecture on push
+  (tests are left to `just test` and CI). Hooks run tools from the project
+  environment, so versions are pinned by the lock files and match CI.
 - **pydantic-settings** for typed, validated configuration (not in libraries).
 - **CI on GitLab or GitHub** (the `ci_provider` question): GitLab CI or
   GitHub Actions with the same jobs: lint, type check, architecture, tests with
-  coverage reports, dependency audit, Docker image build and push (GitLab
-  container registry or ghcr.io), and tag-driven releases with generated notes.
+  coverage reports, dependency audit, container image build and push with Podman
+  (GitLab container registry or ghcr.io), and tag-driven releases with generated notes.
   Versions come from git tags (hatch-vcs).
+  GitLab jobs are split by concern under `.gitlab/ci/` and included from
+  `.gitlab-ci.yml`.
 - **Renovate** config, dev container, `.editorconfig`, VS Code settings,
   `AGENTS.md` / `CLAUDE.md` for coding agents.
 
@@ -64,7 +68,7 @@ uvx copier update
   `{% if is_bootstrap %}templates{% endif %}/`: change both. pnpm and
   Biome for JavaScript tooling. htmx is vendored under
   `static/vendor/` and updated with `just vendor-htmx <version>`.
-- `just up` starts Postgres in Docker; the app runs on the host with `just dev`.
+- `just up` starts Postgres with Podman; the app runs on the host with `just dev`.
 - `just django-check` runs `check --deploy` against production settings and
   fails on missing migrations.
 

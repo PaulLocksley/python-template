@@ -1,4 +1,5 @@
-# Fast checks run on commit; type check, architecture and unit tests run on push.
+# Fast checks run on commit; type check and architecture checks run on push.
+# Tests are left to `just test` and CI.
 # Tools run from the project environment, so their versions come from the
 # lock files, the same as CI.
 default_install_hook_types: [pre-commit, pre-push]
@@ -73,13 +74,6 @@ repos:
       - id: test-mirror
         name: test mirror
         entry: uv run --frozen python scripts/check_test_mirror.py
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-push]
-      - id: unit-tests
-        name: unit tests
-        entry: uv run --frozen pytest tests/unit --no-cov
         language: system
         pass_filenames: false
         always_run: true

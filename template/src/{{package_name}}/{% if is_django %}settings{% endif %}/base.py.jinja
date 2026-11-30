@@ -61,9 +61,10 @@ TEMPLATES = [
     },
 ]
 
-DATABASES = {
-    "default": dj_database_url.parse(env.database_url, conn_max_age=600, conn_health_checks=True),
-}
+DATABASES = {"default": dj_database_url.parse(env.database_url)}
+if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+    # psycopg's connection pool replaces persistent connections (CONN_MAX_AGE).
+    DATABASES["default"].setdefault("OPTIONS", {})["pool"] = True
 
 AUTH_USER_MODEL = "{{ package_name }}.User"
 AUTH_PASSWORD_VALIDATORS = [

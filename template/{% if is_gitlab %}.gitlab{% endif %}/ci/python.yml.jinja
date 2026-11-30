@@ -1,0 +1,58 @@
+# Lint, type check, architecture, tests and dependency audit.
+.python:
+  stage: check
+  cache:
+    key:
+      files: [uv.lock]
+    paths: [.cache/uv]
+  before_script:
+{%- if is_django %}
+    # psycopg's C implementation is compiled against libpq.
+    - apt-get update && apt-get install --yes --no-install-recommends gcc libc6-dev libpq-dev
+{%- endif %}
+    - uv sync --locked
+  after_script:
+    - uv cache prune --ci
+
+lint:
+  extends: .python
+  script:
+    - uv run just lint
+
+typecheck:
+  extends: .python
+  script:
+    - uv run just typecheck
+
+architecture:
+  extends: .python
+  script:
+    - uv run just arch
+
+test:
+  extends: .python
+{%- if is_django %}
+  services:
+    - name: postgres:18
+      alias: postgres
+  variables:
+    POSTGRES_USER: {{ package_name }}
+    POSTGRES_PASSWORD: {{ package_name }}
+    POSTGRES_DB: {{ package_name }}
+    DATABASE_URL: postgres://{{ package_name }}:{{ package_name }}@postgres:5432/{{ package_name }}
+{%- endif %}
+  script:
+    - uv run just test -n auto --junitxml=report.xml --cov-report=xml
+  coverage: '/^TOTAL.+?(\d+(?:\.\d+)?%)$/'
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+
+audit:
+  extends: .python
+  script:
+    - uv run just audit

@@ -26,7 +26,7 @@ test:
       files: [uv.lock]
     paths: [.cache/uv]
   before_script:
-    - apt-get update && apt-get install --yes --no-install-recommends git nodejs npm
+    - apt-get update && apt-get install --yes --no-install-recommends git nodejs npm gcc libc6-dev libpq-dev
     - npm install --global pnpm@12
     - uv sync --locked
   script:

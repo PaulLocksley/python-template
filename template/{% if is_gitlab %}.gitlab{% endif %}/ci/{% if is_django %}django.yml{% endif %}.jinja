@@ -1,0 +1,36 @@
+# Frontend build and Django production checks.
+django-check:
+  extends: .python
+  # The production settings check reads the Vite manifest.
+  needs:
+    - job: frontend
+      artifacts: true
+  services:
+    - name: postgres:18
+      alias: postgres
+  variables:
+    POSTGRES_USER: {{ package_name }}
+    POSTGRES_PASSWORD: {{ package_name }}
+    POSTGRES_DB: {{ package_name }}
+    DATABASE_URL: postgres://{{ package_name }}:{{ package_name }}@postgres:5432/{{ package_name }}
+  script:
+    - uv run just django-check
+
+frontend:
+  stage: check
+  image: node:24-slim
+  cache:
+    key:
+      files: [pnpm-lock.yaml]
+    paths: [.cache/pnpm]
+  before_script:
+    - corepack enable
+    - pnpm config set store-dir .cache/pnpm
+    - pnpm install --frozen-lockfile
+  script:
+    - pnpm exec biome ci
+    - pnpm exec tsc --noEmit
+    - pnpm exec vite build
+  artifacts:
+    paths: [frontend/dist]
+    expire_in: 1 day

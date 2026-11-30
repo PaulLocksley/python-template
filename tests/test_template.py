@@ -115,7 +115,7 @@ def test_has_the_expected_layers(project: Path) -> None:
     assert (package / "interface" / "api").exists() == django
     assert (package / "templates" / "base.html").exists() == django
     assert (project / "package.json").exists() == django
-    assert (project / "Dockerfile").exists() == (variant != "library")
+    assert (project / "Containerfile").exists() == (variant != "library")
 
 
 def test_css_framework_is_wired_through(project: Path) -> None:
@@ -209,9 +209,20 @@ def test_ci_provider_selects_one_pipeline(tmp_path: Path, variant: str, provider
     for name, path in CI_FILES.items():
         assert (tmp_path / path).is_file() == (name == provider)
     assert (tmp_path / ".github").exists() == (provider == "github")
+    assert (tmp_path / ".gitlab").exists() == (provider == "gitlab")
 
     pipeline = yaml.safe_load((tmp_path / CI_FILES[provider]).read_text())
-    jobs = pipeline["jobs"] if provider == "github" else pipeline
+    if provider == "github":
+        jobs = pipeline["jobs"]
+    else:
+        # GitLab jobs live in .gitlab/ci/, pulled in by `include: local`.
+        assert pipeline["include"] == [{"local": ".gitlab/ci/*.yml"}]
+        jobs = dict(pipeline)
+        for included in sorted((tmp_path / ".gitlab" / "ci").glob("*.yml")):
+            jobs |= yaml.safe_load(included.read_text())
+        for name, job in jobs.items():
+            if isinstance(job, dict) and "extends" in job:
+                assert job["extends"] in jobs, f"{name} extends a missing job"
     assert "release" in jobs
     assert ("image" in jobs) == (variant != "library")
     assert ("publish" in jobs) == (variant == "library")
