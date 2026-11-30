@@ -7,7 +7,7 @@ from {{ package_name }}.data.users.models import User
 class UserFactory(DjangoModelFactory):
     """Build users with unique usernames and a usable password."""
 
-    class Meta:  # ty: ignore[incompatible-attribute-override]
+    class Meta:
         model = User
         skip_postgeneration_save = True
 
