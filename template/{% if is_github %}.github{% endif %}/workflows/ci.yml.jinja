@@ -152,7 +152,7 @@ jobs:
   # pushes to the GitHub container registry from the default branch (as :latest
   # and :<sha>) and from tags (as :<tag>). Built with Podman, preinstalled on
   # GitHub's Ubuntu runners.
-  image:
+  build-image:
     needs: [check, test{% if is_django %}, frontend, django-check{% endif %}]
     runs-on: ubuntu-latest
     permissions:
@@ -212,7 +212,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: [{% if is_library %}check, test{% else %}image{% endif %}]
+    needs: [{% if is_library %}check, test{% else %}build-image{% endif %}]
     runs-on: ubuntu-latest
     permissions:
       contents: write

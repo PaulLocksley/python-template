@@ -1,7 +1,7 @@
 # Builds on every pipeline so a broken Containerfile is caught in review, but only
 # pushes from the default branch (as :latest and :<sha>) and from tags (as :<tag>).
 # Podman builds without a daemon, so no Docker-in-Docker service is needed.
-image:
+build-image:
   stage: build
   image: quay.io/podman/stable:latest
   variables:

@@ -23,6 +23,7 @@ VARIANTS = {
     "django-bootstrap": {"project_type": "django", "css_framework": "bootstrap"},
 }
 CI_FILES = {"gitlab": ".gitlab-ci.yml", "github": ".github/workflows/ci.yml"}
+GITLAB_LEGACY_GLOBALS = {"image", "services", "cache", "before_script", "after_script"}
 SHARED_LAYERS = ("usecases", "domain", "vendors", "data", "utils")
 # (importing layer, imported layer) pairs that the architecture forbids.
 FORBIDDEN_IMPORTS = (
@@ -220,10 +221,13 @@ def test_ci_provider_selects_one_pipeline(tmp_path: Path, variant: str, provider
         jobs = dict(pipeline)
         for included in sorted((tmp_path / ".gitlab" / "ci").glob("*.yml")):
             jobs |= yaml.safe_load(included.read_text())
+        # These were global keywords before `default:`. A job with one of these names
+        # is read as that keyword, and GitLab rejects the pipeline alongside `default`.
+        assert not GITLAB_LEGACY_GLOBALS & jobs.keys()
         for name, job in jobs.items():
             if isinstance(job, dict) and "extends" in job:
                 assert job["extends"] in jobs, f"{name} extends a missing job"
     assert "release" in jobs
-    assert ("image" in jobs) == (variant != "library")
+    assert ("build-image" in jobs) == (variant != "library")
     assert ("publish" in jobs) == (variant == "library")
     assert ("django-check" in jobs) == (variant == "django")
