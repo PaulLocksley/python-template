@@ -94,6 +94,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          # setup-node would cache via `packageManager` (pnpm) before pnpm is
+          # enabled, and fail. The pnpm store is cached below instead.
+          package-manager-cache: false
       - run: |
           corepack enable
           pnpm config set store-dir "$HOME/.cache/pnpm"
